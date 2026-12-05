@@ -1,0 +1,43 @@
+{
+  "name": "Sandbox synthetic evidence never matches real order",
+  "description": "Verifies strict isolation between isSynthetic = true evidence and isSynthetic = false orders.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_real_isolated",
+      "customerName": "Ayesha Khan",
+      "customerPhone": "03001234567",
+      "orderRef": "SK-REAL1",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": false
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_synthetic_isolated",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "EasyPaisa",
+      "amountPkr": 2500,
+      "senderName": "Ayesha Khan",
+      "senderPhoneMasked": "0300***4567",
+      "transactionId": "SIMISO1011",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "NEW",
+    "outcome": "NO_MATCH",
+    "trustLevel": "UNCONFIRMED",
+    "candidateCount": 0
+  }
+}

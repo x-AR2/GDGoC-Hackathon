@@ -1,0 +1,70 @@
+{
+  "name": "Duplicate TID replay across orders",
+  "description": "Buyer reuses a Transaction ID already confirmed on an earlier PAID order; matcher flags RED_FLAG.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_prior_paid",
+      "customerName": "Ayesha Khan",
+      "customerPhone": "03001234567",
+      "orderRef": "SK-1000",
+      "totalAmount": 2500,
+      "paidAmount": 2500,
+      "status": "PAID",
+      "createdAtMs": 1699990000000,
+      "expiresAtMs": 1700076400000,
+      "isSynthetic": true
+    },
+    {
+      "id": "ord_new_pending",
+      "customerName": "Ayesha Khan",
+      "customerPhone": "03001234567",
+      "orderRef": "SK-1006",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [
+    {
+      "id": "ev_prior_confirmed",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "EasyPaisa",
+      "amountPkr": 2500,
+      "senderName": "Ayesha Khan",
+      "senderPhoneMasked": "0300***4567",
+      "transactionId": "EP77889900",
+      "receivedAtMs": 1699990500000,
+      "parserConfidence": "HIGH",
+      "matchedOrderId": "ord_prior_paid",
+      "matchState": "CONFIRMED",
+      "isSynthetic": true
+    }
+  ],
+  "events": [
+    {
+      "id": "ev_dup_tid",
+      "source": "RECEIPT",
+      "strength": "WEAK",
+      "provider": "EasyPaisa",
+      "amountPkr": 2500,
+      "senderName": "Ayesha Khan",
+      "senderPhoneMasked": "0300***4567",
+      "transactionId": "EP-77889900",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "outcome": "RED_FLAG",
+    "trustLevel": "RED_FLAG",
+    "candidateCount": 0
+  }
+}

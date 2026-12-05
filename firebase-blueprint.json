@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Shop identity, free direct payment details (EasyPaisa/JazzCash/Raast), and WhatsApp chatbot settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "shopName": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["EASYPAISA", "JAZZCASH", "SADAPAY", "NAYAPAY", "RAAST_BANK"]
+        },
+        "accountTitle": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "greetingMessage": { "type": "string", "maxLength": 300 },
+        "allowedEmojis": { "type": "string", "maxLength": 40 },
+        "botActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "shopName",
+        "whatsappNumber",
+        "paymentMethod",
+        "accountTitle",
+        "accountNumber",
+        "greetingMessage",
+        "botActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogProduct": {
+      "title": "CatalogProduct",
+      "description": "A product item in the seller's catalogue that the WhatsApp chatbot quotes and takes orders from.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "pricePkr": { "type": "integer" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "available": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "pricePkr",
+        "category",
+        "description",
+        "available",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentCheck": {
+      "title": "PaymentCheck",
+      "description": "A saved AI verification result for a payment receipt screenshot or SMS alert.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "checkType": { "type": "string", "enum": ["SCREENSHOT", "SMS"] },
+        "verdict": { "type": "string", "enum": ["SAFE", "INCOMPLETE", "SCAM_ALERT"] },
+        "expectedAmount": { "type": "integer" },
+        "detectedAmount": { "type": "integer" },
+        "shortfallAmount": { "type": "integer" },
+        "provider": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPhone": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "summaryEn": { "type": "string" },
+        "summaryUrdu": { "type": "string" },
+        "redFlags": { "type": "array" },
+        "isSynthetic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "checkType",
+        "verdict",
+        "expectedAmount",
+        "detectedAmount",
+        "shortfallAmount",
+        "provider",
+        "senderName",
+        "senderPhone",
+        "transactionId",
+        "summaryEn",
+        "summaryUrdu",
+        "redFlags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerOrder": {
+      "title": "CustomerOrder",
+      "description": "A customer order (from WhatsApp chatbot or manual) tracking total PKR, QR payment link, verification, expiration, evidence IDs, trust level, and remaining balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "itemNote": { "type": "string" },
+        "orderRef": { "type": "string" },
+        "source": { "type": "string", "enum": ["MANUAL", "WHATSAPP_BOT"] },
+        "paymentLink": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "totalAmount": { "type": "integer" },
+        "paidAmount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "PARTIAL", "PAID", "EXPIRED", "DISPUTED"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "evidenceIds": { "type": "array" },
+        "trustLevel": { "type": "string", "enum": ["VERIFIED", "UNCONFIRMED", "RED_FLAG"] },
+        "notifyBuyer": { "type": "boolean" },
+        "isSynthetic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "customerName",
+        "customerPhone",
+        "itemNote",
+        "orderRef",
+        "source",
+        "paymentLink",
+        "verified",
+        "totalAmount",
+        "paidAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentEvidence": {
+      "title": "PaymentEvidence",
+      "description": "On-device parsed payment evidence from allowlisted wallet notifications, official SMS shortcodes, or buyer receipts. Raw message text is never stored.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "source": { "type": "string", "enum": ["NOTIFICATION", "SMS", "RECEIPT"] },
+        "strength": { "type": "string", "enum": ["STRONG", "MEDIUM", "WEAK"] },
+        "provider": { "type": "string" },
+        "amountPkr": { "type": "integer" },
+        "senderName": { "type": "string" },
+        "senderPhoneMasked": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "receivedAt": { "type": "string", "format": "date-time" },
+        "parserId": { "type": "string" },
+        "parserConfidence": { "type": "string", "enum": ["HIGH", "LOW"] },
+        "contentHash": { "type": "string" },
+        "matchedOrderId": { "type": "string" },
+        "matchState": { "type": "string", "enum": ["UNMATCHED", "SUGGESTED", "CONFIRMED", "REJECTED"] },
+        "isSynthetic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "source",
+        "strength",
+        "provider",
+        "amountPkr",
+        "senderName",
+        "senderPhoneMasked",
+        "transactionId",
+        "receivedAt",
+        "parserId",
+        "parserConfidence",
+        "contentHash",
+        "matchedOrderId",
+        "matchState",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FlaggedBuyer": {
+      "title": "FlaggedBuyer",
+      "description": "Personal blocklist entry for buyers who sent forged receipts, fake SMS alerts, or incomplete payments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "reason": {
+          "type": "string",
+          "enum": ["FAKE_RECEIPT", "FAKE_SMS", "INCOMPLETE_PAYMENT", "OTHER"]
+        },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "buyerName",
+        "phoneNumber",
+        "reason",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BridgeSession": {
+      "title": "BridgeSession",
+      "description": "AES-256-GCM encrypted Baileys WhatsApp Linked-Devices session state per seller UID. Written and read exclusively by Firebase Admin SDK in the Node bridge; all client SDK access is denied.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "encryptedPayload": { "type": "string" },
+        "keyVersion": { "type": "integer" },
+        "phoneMasked": { "type": "string" },
+        "statusHint": { "type": "string", "enum": ["disconnected", "waiting_for_link", "connected", "error"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "encryptedPayload", "keyVersion", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/shop_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "User-isolated shop setup, payment account info for QR/links, and WhatsApp bot status."
+    },
+    "/users/{userId}/catalogue/{productId}": {
+      "schema": { "$ref": "#/entities/CatalogProduct" },
+      "description": "User-isolated product catalogue used live by the WhatsApp chatbot."
+    },
+    "/users/{userId}/payment_checks/{checkId}": {
+      "schema": { "$ref": "#/entities/PaymentCheck" },
+      "description": "User-isolated history of AI receipt and SMS scam verification checks."
+    },
+    "/users/{userId}/payment_evidence/{evidenceId}": {
+      "schema": { "$ref": "#/entities/PaymentEvidence" },
+      "description": "User-isolated parsed payment evidence records from seller wallet notifications, allowlisted SMS, and buyer receipts (no raw text)."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CustomerOrder" },
+      "description": "User-isolated customer orders and transaction ledger with payment links, evidence IDs, trust level, and verification state."
+    },
+    "/users/{userId}/flagged_buyers/{buyerId}": {
+      "schema": { "$ref": "#/entities/FlaggedBuyer" },
+      "description": "User-isolated personal blocklist of flagged scammer phone numbers and buyers."
+    },
+    "/bridge_sessions/{uid}": {
+      "schema": { "$ref": "#/entities/BridgeSession" },
+      "description": "Encrypted Baileys session blobs managed solely by the WhatsApp bridge Admin SDK (no client read/write allowed)."
+    }
+  }
+}

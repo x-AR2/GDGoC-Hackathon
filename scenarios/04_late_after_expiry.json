@@ -1,0 +1,43 @@
+{
+  "name": "Late payment after order expiry plus grace period",
+  "description": "Payment arrives well after order expiry plus 2h grace period and is rejected from auto-matching.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700100000000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_expired",
+      "customerName": "Nadia Malik",
+      "customerPhone": "03015556677",
+      "orderRef": "SK-1004",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_late",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "EasyPaisa",
+      "amountPkr": 2500,
+      "senderName": "Nadia Malik",
+      "senderPhoneMasked": "0301***6677",
+      "transactionId": "SIMEP1004",
+      "receivedAtMs": 1700100000000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "NEW",
+    "outcome": "NO_MATCH",
+    "trustLevel": "UNCONFIRMED",
+    "candidateCount": 0
+  }
+}

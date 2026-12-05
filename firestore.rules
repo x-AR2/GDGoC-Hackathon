@@ -1,0 +1,425 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Encrypted WhatsApp Linked-Devices Sessions (Admin SDK only; all client access denied)
+    match /bridge_sessions/{uid} {
+      allow read, write: if false;
+    }
+
+    // Live WhatsApp Bridge Logs (Bridge Admin SDK writes; signed-in owner read-only)
+    match /bridge_logs/{uid}/events/{eventId} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // Active WhatsApp Bridge Tunnel URL (Bridge/script Admin SDK writes; signed-in users read-only)
+    match /bridge_config/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Payment link & provider tracker lookup indexes (Admin SDK only; all client access denied)
+    match /payment_links/{tokenId} {
+      allow read, write: if false;
+    }
+    match /payment_trackers/{trackerId} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidShopProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 80 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+             data.paymentMethod is string && data.paymentMethod in ['EASYPAISA', 'JAZZCASH', 'SADAPAY', 'NAYAPAY', 'RAAST_BANK'] &&
+             data.accountTitle is string && data.accountTitle.size() <= 80 &&
+             data.accountNumber is string && data.accountNumber.size() <= 40 &&
+             data.greetingMessage is string && data.greetingMessage.size() <= 300 &&
+             (!('allowedEmojis' in data) || (data.allowedEmojis is string && data.allowedEmojis.size() <= 40)) &&
+             (!('whitelistedNumbers' in data) || (data.whitelistedNumbers is list && data.whitelistedNumbers.size() <= 50)) &&
+             (!('botInstructions' in data) || (data.botInstructions is string && data.botInstructions.size() <= 600)) &&
+             (!('botDailyCap' in data) || (data.botDailyCap is int && data.botDailyCap >= 1 && data.botDailyCap <= 5000)) &&
+             (!('botRepliesPerMin' in data) || (data.botRepliesPerMin is int && data.botRepliesPerMin >= 1 && data.botRepliesPerMin <= 120)) &&
+             (!('botCustomerHourlyCap' in data) || (data.botCustomerHourlyCap is int && data.botCustomerHourlyCap >= 1 && data.botCustomerHourlyCap <= 500)) &&
+             (!('botDelayMinMs' in data) || (data.botDelayMinMs is int && data.botDelayMinMs >= 0 && data.botDelayMinMs <= 30000)) &&
+             (!('botDelayMaxMs' in data) || (data.botDelayMaxMs is int && data.botDelayMaxMs >= 0 && data.botDelayMaxMs <= 60000)) &&
+             data.botActive is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCatalogProduct(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.pricePkr is int && data.pricePkr > 0 && data.pricePkr <= 100000000 &&
+             data.category is string && data.category.size() <= 40 &&
+             data.description is string && data.description.size() <= 200 &&
+             data.available is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isSyntheticImmutable() {
+      return (!('isSynthetic' in existing()) && !('isSynthetic' in incoming())) ||
+             ('isSynthetic' in existing() && 'isSynthetic' in incoming() && incoming().isSynthetic == existing().isSynthetic);
+    }
+
+    function isValidPaymentCheck(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.checkType is string && data.checkType in ['SCREENSHOT', 'SMS'] &&
+             data.verdict is string && data.verdict in ['SAFE', 'INCOMPLETE', 'SCAM_ALERT'] &&
+             data.expectedAmount is int && data.expectedAmount >= 0 && data.expectedAmount <= 100000000 &&
+             data.detectedAmount is int && data.detectedAmount >= 0 && data.detectedAmount <= 100000000 &&
+             data.shortfallAmount is int && data.shortfallAmount >= 0 && data.shortfallAmount <= 100000000 &&
+             data.provider is string && data.provider.size() <= 60 &&
+             data.senderName is string && data.senderName.size() <= 100 &&
+             data.senderPhone is string && data.senderPhone.size() <= 30 &&
+             data.transactionId is string && data.transactionId.size() <= 80 &&
+             data.summaryEn is string && data.summaryEn.size() >= 1 && data.summaryEn.size() <= 500 &&
+             data.summaryUrdu is string && data.summaryUrdu.size() >= 1 && data.summaryUrdu.size() <= 500 &&
+             data.redFlags is list && data.redFlags.size() <= 10 &&
+             (data.redFlags.size() == 0 || data.redFlags[0] is string) &&
+             (!('isSynthetic' in data) || data.isSynthetic is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() <= 30 &&
+             data.itemNote is string && data.itemNote.size() <= 200 &&
+             (!('orderRef' in data) || (data.orderRef is string && data.orderRef.size() <= 30)) &&
+             (!('source' in data) || (data.source is string && data.source in ['MANUAL', 'WHATSAPP_BOT'])) &&
+             (!('paymentLink' in data) || (data.paymentLink is string && data.paymentLink.size() <= 300)) &&
+             (!('verified' in data) || data.verified is bool) &&
+             (!('expiresAt' in data) || data.expiresAt is timestamp) &&
+             (!('evidenceIds' in data) || (
+               data.evidenceIds is list &&
+               data.evidenceIds.size() <= 20 &&
+               (data.evidenceIds.size() == 0 || data.evidenceIds[0] is string)
+             )) &&
+             (!('trustLevel' in data) || (data.trustLevel is string && data.trustLevel in ['VERIFIED', 'UNCONFIRMED', 'RED_FLAG'])) &&
+             (!('notifyBuyer' in data) || data.notifyBuyer is bool) &&
+             (!('isSynthetic' in data) || data.isSynthetic is bool) &&
+             data.totalAmount is int && data.totalAmount > 0 && data.totalAmount <= 100000000 &&
+             data.paidAmount is int && data.paidAmount >= 0 && data.paidAmount <= data.totalAmount &&
+             data.status is string && data.status in ['PENDING', 'PARTIAL', 'PAID', 'EXPIRED', 'DISPUTED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentEvidence(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.source is string && data.source in ['NOTIFICATION', 'SMS', 'RECEIPT'] &&
+             data.strength is string && data.strength in ['STRONG', 'MEDIUM', 'WEAK'] &&
+             data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 60 &&
+             data.amountPkr is int && data.amountPkr > 0 && data.amountPkr <= 100000000 &&
+             data.senderName is string && data.senderName.size() <= 100 &&
+             data.senderPhoneMasked is string && data.senderPhoneMasked.size() <= 30 &&
+             data.transactionId is string && data.transactionId.size() <= 80 &&
+             data.receivedAt is timestamp &&
+             data.parserId is string && data.parserId.size() >= 1 && data.parserId.size() <= 60 &&
+             data.parserConfidence is string && data.parserConfidence in ['HIGH', 'LOW'] &&
+             data.contentHash is string && data.contentHash.matches('^[a-f0-9]{64}$') &&
+             data.matchedOrderId is string && data.matchedOrderId.size() <= 128 &&
+             data.matchState is string && data.matchState in ['UNMATCHED', 'SUGGESTED', 'CONFIRMED', 'REJECTED'] &&
+             (!('isSynthetic' in data) || data.isSynthetic is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFlaggedBuyer(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 100 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 30 &&
+             data.reason is string && data.reason in ['FAKE_RECEIPT', 'FAKE_SMS', 'INCOMPLETE_PAYMENT', 'OTHER'] &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- USER-SCOPED SUBCOLLECTIONS ---
+    match /users/{userId} {
+
+      // 1. Shop & WhatsApp Chatbot Setup Profile
+      match /shop_profile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'shopName', 'whatsappNumber', 'paymentMethod',
+                           'accountTitle', 'accountNumber', 'greetingMessage', 'botActive',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'shopName', 'whatsappNumber', 'paymentMethod',
+                           'accountTitle', 'accountNumber', 'greetingMessage', 'allowedEmojis', 'whitelistedNumbers',
+                           'botInstructions', 'botDailyCap', 'botRepliesPerMin', 'botCustomerHourlyCap',
+                           'botDelayMinMs', 'botDelayMaxMs', 'botActive',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidShopProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidShopProfile(incoming(), userId) &&
+                         (!('userId' in existing()) || incoming().userId == existing().userId) &&
+                         (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) && (
+                           // Action: Toggle bot on/off
+                           incoming().diff(existing()).affectedKeys().hasOnly(['botActive', 'updatedAt']) ||
+                           // Action: Update whitelisted unlimited numbers
+                           incoming().diff(existing()).affectedKeys().hasOnly(['whitelistedNumbers', 'updatedAt']) ||
+                           // Action: Update live bot behavior & rate settings
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'botInstructions', 'botDailyCap', 'botRepliesPerMin',
+                             'botCustomerHourlyCap', 'botDelayMinMs', 'botDelayMaxMs', 'updatedAt'
+                           ]) ||
+                           // Action: Update full shop & payment setup (and populate missing userId/createdAt on partial docs)
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'userId', 'shopName', 'whatsappNumber', 'paymentMethod',
+                             'accountTitle', 'accountNumber', 'greetingMessage', 'allowedEmojis',
+                             'whitelistedNumbers', 'botInstructions', 'botDailyCap', 'botRepliesPerMin',
+                             'botCustomerHourlyCap', 'botDelayMinMs', 'botDelayMaxMs', 'botActive',
+                             'createdAt', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      // 2. Seller's Product Catalogue
+      match /catalogue/{productId} {
+        allow get: if isOwner(userId) && isValidId(productId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'pricePkr', 'category', 'description',
+                           'available', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'pricePkr', 'category', 'description',
+                           'available', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCatalogProduct(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         isValidCatalogProduct(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle stock availability
+                           incoming().diff(existing()).affectedKeys().hasOnly(['available', 'updatedAt']) ||
+                           // Action: Edit product details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'pricePkr', 'category', 'description', 'available', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(productId);
+      }
+
+      // 3. Saved AI Payment Checks (Immutable records once saved)
+      match /payment_checks/{checkId} {
+        allow get: if isOwner(userId) && isValidId(checkId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(checkId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'checkType', 'verdict', 'expectedAmount', 'detectedAmount',
+                           'shortfallAmount', 'provider', 'senderName', 'senderPhone',
+                           'transactionId', 'summaryEn', 'summaryUrdu', 'redFlags',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'checkType', 'verdict', 'expectedAmount', 'detectedAmount',
+                           'shortfallAmount', 'provider', 'senderName', 'senderPhone',
+                           'transactionId', 'summaryEn', 'summaryUrdu', 'redFlags', 'isSynthetic',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPaymentCheck(incoming(), userId);
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(checkId);
+      }
+
+      // 4. On-Device Payment Evidence (No raw message text stored)
+      match /payment_evidence/{evidenceId} {
+        allow get: if isOwner(userId) && isValidId(evidenceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(evidenceId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'source', 'strength', 'provider', 'amountPkr',
+                           'senderName', 'senderPhoneMasked', 'transactionId', 'receivedAt',
+                           'parserId', 'parserConfidence', 'contentHash', 'matchedOrderId',
+                           'matchState', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'source', 'strength', 'provider', 'amountPkr',
+                           'senderName', 'senderPhoneMasked', 'transactionId', 'receivedAt',
+                           'parserId', 'parserConfidence', 'contentHash', 'matchedOrderId',
+                           'matchState', 'isSynthetic', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPaymentEvidence(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(evidenceId) &&
+                         isValidPaymentEvidence(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isSyntheticImmutable() && (
+                           // Action: Match, reject, or confirm evidence to an order
+                           (
+                             incoming().contentHash == existing().contentHash &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'matchedOrderId', 'matchState', 'updatedAt'
+                             ])
+                           ) ||
+                           // Action: Merge stronger source (e.g. Notification upgrades existing SMS with same TID)
+                           (
+                             existing().strength != 'STRONG' &&
+                             incoming().strength == 'STRONG' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'source', 'strength', 'provider', 'amountPkr',
+                               'senderName', 'senderPhoneMasked', 'transactionId', 'receivedAt',
+                               'parserId', 'parserConfidence', 'contentHash', 'matchedOrderId',
+                               'matchState', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(evidenceId);
+      }
+
+      // 5. Customer Orders & Transaction Ledger
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'customerName', 'customerPhone', 'itemNote',
+                           'orderRef', 'source', 'paymentLink', 'verified',
+                           'totalAmount', 'paidAmount', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'customerName', 'customerPhone', 'itemNote',
+                           'orderRef', 'source', 'paymentLink', 'verified',
+                           'totalAmount', 'paidAmount', 'status', 'expiresAt',
+                           'evidenceIds', 'trustLevel', 'notifyBuyer', 'isSynthetic', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidOrder(incoming(), userId);
+
+        // Terminal State Locking: PAID orders cannot change any financial/status/evidence fields.
+        // Only the WhatsApp bridge's one-time buyer notification acknowledgment may clear notifyBuyer from true -> false.
+        allow update: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         isValidOrder(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isSyntheticImmutable() && (
+                           (
+                             existing().status == 'PAID' &&
+                             existing().notifyBuyer == true &&
+                             incoming().notifyBuyer == false &&
+                             incoming().status == 'PAID' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['notifyBuyer', 'updatedAt'])
+                           ) ||
+                           (
+                             existing().status != 'PAID' && (
+                               // Action: Record payment installment or seller-confirmed PAID with evidence/trust/notifyBuyer
+                               incoming().diff(existing()).affectedKeys().hasOnly([
+                                 'paidAmount', 'status', 'verified', 'evidenceIds', 'trustLevel', 'notifyBuyer', 'updatedAt'
+                               ]) ||
+                               // Action: Record partial payment without toggling verified
+                               incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'updatedAt']) ||
+                               // Action: Update status / trust level (e.g. EXPIRED, DISPUTED, RED_FLAG)
+                               incoming().diff(existing()).affectedKeys().hasOnly([
+                                 'status', 'trustLevel', 'evidenceIds', 'updatedAt'
+                               ]) ||
+                               // Action: Clear notifyBuyer after PARTIAL WhatsApp notice sent
+                               (
+                                 existing().notifyBuyer == true &&
+                                 incoming().notifyBuyer == false &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['notifyBuyer', 'updatedAt'])
+                               ) ||
+                               // Action: Edit order details while unpaid/partial
+                               incoming().diff(existing()).affectedKeys().hasOnly([
+                                 'customerName', 'customerPhone', 'itemNote', 'totalAmount',
+                                 'paidAmount', 'status', 'verified', 'expiresAt', 'evidenceIds',
+                                 'trustLevel', 'notifyBuyer', 'updatedAt'
+                               ])
+                             )
+                           )
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+
+      // 6. Personal Flagged Buyers / Scammer Blocklist
+      match /flagged_buyers/{buyerId} {
+        allow get: if isOwner(userId) && isValidId(buyerId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(buyerId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'buyerName', 'phoneNumber', 'reason', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'buyerName', 'phoneNumber', 'reason', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFlaggedBuyer(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(buyerId) &&
+                         isValidFlaggedBuyer(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'buyerName', 'phoneNumber', 'reason', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(buyerId);
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "Two open orders with the same exact amount",
+  "description": "Two pending orders both expect Rs. 2,500 with no phone/ref in notification; matcher returns AMBIGUOUS so seller picks.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_same_a",
+      "customerName": "Rabia Naz",
+      "customerPhone": "03001112222",
+      "orderRef": "SK-1010A",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    },
+    {
+      "id": "ord_same_b",
+      "customerName": "Kiran Shah",
+      "customerPhone": "03213334444",
+      "orderRef": "SK-1010B",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000500000,
+      "expiresAtMs": 1700086900000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_ambiguous",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "EasyPaisa",
+      "amountPkr": 2500,
+      "senderName": "",
+      "senderPhoneMasked": "",
+      "transactionId": "SIMAMB1010",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "NEW",
+    "outcome": "AMBIGUOUS",
+    "trustLevel": "UNCONFIRMED",
+    "candidateCount": 2
+  }
+}

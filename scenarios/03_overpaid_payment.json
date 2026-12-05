@@ -1,0 +1,45 @@
+{
+  "name": "Overpaid payment above order balance",
+  "description": "Buyer sends Rs. 4,000 for a Rs. 3,500 order; matcher flags OVERPAID with overpaidDiffPkr = 500.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_overpaid",
+      "customerName": "Hira Fatima",
+      "customerPhone": "03331114455",
+      "orderRef": "SK-1003",
+      "totalAmount": 3500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_overpaid",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "SadaPay",
+      "amountPkr": 4000,
+      "senderName": "Hira Fatima",
+      "senderPhoneMasked": "0333***4455",
+      "transactionId": "SIMSP1003",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "NEW",
+    "outcome": "OVERPAID",
+    "trustLevel": "UNCONFIRMED",
+    "matchedOrderId": "ord_overpaid",
+    "candidateCount": 1,
+    "overpaidDiffPkr": 500
+  }
+}

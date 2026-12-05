@@ -1,0 +1,44 @@
+{
+  "name": "Exact payment from wallet notification",
+  "description": "Strong EasyPaisa notification matching pending sandbox order amount and sender name.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_exact",
+      "customerName": "Ayesha Khan",
+      "customerPhone": "03001234567",
+      "orderRef": "SK-1001",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_exact",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "EasyPaisa",
+      "amountPkr": 2500,
+      "senderName": "Ayesha Khan",
+      "senderPhoneMasked": "0300***4567",
+      "transactionId": "SIMEP1001",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "NEW",
+    "outcome": "MATCHED",
+    "trustLevel": "VERIFIED",
+    "matchedOrderId": "ord_exact",
+    "candidateCount": 1
+  }
+}

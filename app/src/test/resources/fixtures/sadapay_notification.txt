@@ -1,0 +1,5 @@
+# PROVIDER: SADAPAY
+# PACKAGE: com.sadapay
+# SOURCE: NOTIFICATION
+# STATUS: PLACEHOLDER_PASTE_REAL_SAMPLE
+# Paste redacted real SadaPay incoming-payment notification text below this line (separate multiple samples with ---).

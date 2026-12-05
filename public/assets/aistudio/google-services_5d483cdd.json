@@ -1,0 +1,79 @@
+{
+  "project_info": {
+    "project_number": "907959724013",
+    "project_id": "gen-lang-client-0302220804",
+    "storage_bucket": "gen-lang-client-0302220804.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:907959724013:android:90ad214ee451c7ab4269e4",
+        "android_client_info": {
+          "package_name": "com.aistudio.sakhisafe.krmvqp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "907959724013-5g79hcttrdphort4qnkoglejjpi7njhi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.sakhisafe.krmvqp",
+            "certificate_hash": "44a42f2bb73b3d3e62983f00d624fe976e3fb839"
+          }
+        },
+        {
+          "client_id": "907959724013-6l7q6ohk44ukkjb99f859hteg8e8tmft.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.sakhisafe.krmvqp",
+            "certificate_hash": "31616b88c85321e909b64b0d79e660d716a45445"
+          }
+        },
+        {
+          "client_id": "907959724013-95j9dbma061jr1ohc9arfdr47f52llpa.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.sakhisafe.krmvqp",
+            "certificate_hash": "78d70fa836b2435dddb6e704fc6ae26acdf2fe81"
+          }
+        },
+        {
+          "client_id": "907959724013-aa4l711lseib52vpmige1bkn9af2g6mn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.sakhisafe.krmvqp",
+            "certificate_hash": "92493adcde11cb0dbba9993e5f47647f4f3be5cd"
+          }
+        },
+        {
+          "client_id": "907959724013-jp4r3g1v0jgsetuvt5tr4v9d4q3046hd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.sakhisafe.krmvqp",
+            "certificate_hash": "1445af066a207de635a8cc62a1722d0399a42aa6"
+          }
+        },
+        {
+          "client_id": "907959724013-jd800ssk62ai90uftqgq6f7s5aqe5uvt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtvpTnudCLEmiys9frp-HNlfx-0lRgM9o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "907959724013-jd800ssk62ai90uftqgq6f7s5aqe5uvt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

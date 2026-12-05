@@ -1,0 +1,12 @@
+{
+  "name": "sakhisafe-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-cost Cloudflare Worker AI proxy (OpenRouter free models) & WhatsApp Cloud API backend for SakhiSafe",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.mjs"
+  }
+}

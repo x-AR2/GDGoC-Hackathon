@@ -1,0 +1,5 @@
+# PROVIDER: EASYPAISA
+# PACKAGE: pk.com.telenor.phoenix
+# SOURCE: NOTIFICATION
+# STATUS: PLACEHOLDER_PASTE_REAL_SAMPLE
+# Paste redacted real EasyPaisa incoming-payment notification text below this line (separate multiple samples with ---).

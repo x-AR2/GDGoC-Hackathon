@@ -1,0 +1,5 @@
+# PROVIDER: JAZZCASH
+# PACKAGE: com.techlogix.mobilinkcustomer
+# SOURCE: NOTIFICATION
+# STATUS: PLACEHOLDER_PASTE_REAL_SAMPLE
+# Paste redacted real JazzCash incoming-payment notification text below this line (separate multiple samples with ---).
