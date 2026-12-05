@@ -4,7 +4,7 @@
 
 # Seller Shield
 
-**Your friendly WhatsApp shop assistant and payment scam shield for small businesses.**
+**Your friendly WhatsApp shop assistant and payment scam shield for small Women-led businesses.**
 
 [![Download APK](https://img.shields.io/badge/Download%20APK-V1.0-C2185B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/x-AR2/GDGoC-Hackathon/releases)
 [![Android App](https://img.shields.io/badge/Android-App-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/x-AR2/GDGoC-Hackathon/releases)
