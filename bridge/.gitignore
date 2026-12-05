@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+last-url.txt
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+auth_info*/
+baileys_store*/
+auth/
+auth-ref/
+data/

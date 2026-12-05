@@ -1,0 +1,25 @@
+{
+  "name": "sakhisafe-whatsapp-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free multi-seller Linked-Devices WhatsApp bridge for SakhiSafe powered by @whiskeysockets/baileys, AES-256-GCM encrypted Firestore sessions, and OpenRouter free models.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "doctor": "node src/doctor.js",
+    "test": "node --test test/*.test.mjs",
+    "dev:all": "node src/devAll.js",
+    "tunnel": "node scripts/tunnelLauncher.js",
+    "publish-url": "node scripts/publishTunnelUrl.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.24",
+    "firebase-admin": "^14.5.1",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

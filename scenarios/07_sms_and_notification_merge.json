@@ -1,0 +1,58 @@
+{
+  "name": "Same payment arriving as SMS and Notification",
+  "description": "Same payment arrives as official 3737 SMS (MEDIUM) then Wallet Notification (STRONG); deduplicateAndMerge upgrades SMS -> Notification and verifies order.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_merge",
+      "customerName": "Zara Ahmed",
+      "customerPhone": "03211234567",
+      "orderRef": "SK-1007",
+      "totalAmount": 3200,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_sms_first",
+      "source": "SMS",
+      "strength": "MEDIUM",
+      "provider": "EasyPaisa",
+      "amountPkr": 3200,
+      "senderName": "Zara Ahmed",
+      "senderPhoneMasked": "0321***4567",
+      "smsSender": "3737",
+      "transactionId": "SIMBOTH1007",
+      "receivedAtMs": 1700003490000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    },
+    {
+      "id": "ev_notif_second",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "EasyPaisa",
+      "amountPkr": 3200,
+      "senderName": "Zara Ahmed",
+      "senderPhoneMasked": "0321***4567",
+      "transactionId": "SIMBOTH1007",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "UPGRADE_MERGE",
+    "outcome": "MATCHED",
+    "trustLevel": "VERIFIED",
+    "matchedOrderId": "ord_merge",
+    "candidateCount": 1
+  }
+}

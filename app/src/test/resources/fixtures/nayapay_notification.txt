@@ -1,0 +1,5 @@
+# PROVIDER: NAYAPAY
+# PACKAGE: com.nayapay.app
+# SOURCE: NOTIFICATION
+# STATUS: PLACEHOLDER_PASTE_REAL_SAMPLE
+# Paste redacted real NayaPay incoming-payment notification text below this line (separate multiple samples with ---).

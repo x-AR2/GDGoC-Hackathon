@@ -1,0 +1,45 @@
+{
+  "name": "SMS sent from personal 03XX mobile number",
+  "description": "Payment text arrives from personal +923001234567 instead of official shortcode 3737 or 8558; policy rejects evidence and triggers fake alert warning.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_spoof_sms",
+      "customerName": "Sadia Iqbal",
+      "customerPhone": "03001234567",
+      "orderRef": "SK-1009",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_personal_03xx",
+      "source": "SMS",
+      "strength": "MEDIUM",
+      "provider": "EasyPaisa",
+      "amountPkr": 2500,
+      "senderName": "Sadia Iqbal",
+      "senderPhoneMasked": "0300***4567",
+      "smsSender": "+923001234567",
+      "transactionId": "SIMSPOOF1009",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true,
+      "rawBody": "EasyPaisa Rs. 2,500 received from Sadia Iqbal TID SIMSPOOF1009"
+    }
+  ],
+  "expected": {
+    "outcome": "RED_FLAG",
+    "trustLevel": "RED_FLAG",
+    "candidateCount": 0,
+    "triggerFakeAlert": true
+  }
+}

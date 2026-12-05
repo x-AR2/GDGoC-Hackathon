@@ -1,0 +1,45 @@
+{
+  "name": "Partial payment below order balance",
+  "description": "Buyer sends Rs. 1,500 on a Rs. 3,500 order; matcher flags PARTIAL with shortfall 2,000 and UNCONFIRMED trust.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_partial",
+      "customerName": "Sana Tariq",
+      "customerPhone": "03211112233",
+      "orderRef": "SK-1002",
+      "totalAmount": 3500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_partial",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "JazzCash",
+      "amountPkr": 1500,
+      "senderName": "Sana Tariq",
+      "senderPhoneMasked": "0321***2233",
+      "transactionId": "SIMJC1002",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "NEW",
+    "outcome": "PARTIAL",
+    "trustLevel": "UNCONFIRMED",
+    "matchedOrderId": "ord_partial",
+    "candidateCount": 1,
+    "shortfallAfterPkr": 2000
+  }
+}

@@ -1,0 +1,5 @@
+# PROVIDER: EASYPAISA
+# SENDER_ID: 3737
+# SOURCE: SMS
+# STATUS: PLACEHOLDER_PASTE_REAL_SAMPLE
+# Paste redacted real 3737 EasyPaisa incoming-payment SMS text below this line (separate multiple samples with ---).

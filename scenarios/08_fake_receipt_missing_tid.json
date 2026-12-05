@@ -1,0 +1,42 @@
+{
+  "name": "Fake receipt whose TID never arrived on seller phone",
+  "description": "Buyer sends a screenshot claiming TID SIMFAKE9988, but no matching SMS or wallet notification exists on phone.",
+  "evaluationMode": "RECEIPT_CROSS_CHECK",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_fake_rcpt",
+      "customerName": "Amina Noor",
+      "customerPhone": "03121110000",
+      "orderRef": "SK-1008",
+      "totalAmount": 4500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_fake_rcpt",
+      "source": "RECEIPT",
+      "strength": "WEAK",
+      "provider": "JazzCash",
+      "amountPkr": 4500,
+      "senderName": "Amina Noor",
+      "senderPhoneMasked": "",
+      "transactionId": "SIMFAKE9988",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "outcome": "RED_FLAG",
+    "trustLevel": "RED_FLAG",
+    "shouldUpgradeToScamAlert": true
+  }
+}

@@ -1,0 +1,289 @@
+name: Build SakhiSafe APK
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "*"
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    name: Test & Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_ROOT/licenses"
+          add_license_hash() {
+            local file="$1"
+            local hash="$2"
+            touch "$file"
+            if ! grep -qxF "$hash" "$file" 2>/dev/null; then
+              printf '\n%s\n' "$hash" >> "$file"
+            fi
+          }
+          add_license_hash "$SDK_ROOT/licenses/android-sdk-license" "24333f8a63b6825ea9c5514f83c2829b004d1fee"
+          add_license_hash "$SDK_ROOT/licenses/android-sdk-license" "8933bad161af4178b1185d1a37fbf41ea5269c55"
+          add_license_hash "$SDK_ROOT/licenses/android-sdk-license" "d56f5187479451eabf01fb78af6dfcb131a6481e"
+          add_license_hash "$SDK_ROOT/licenses/android-sdk-preview-license" "84831b9409646a918e30573bab4c9c91346d8abd"
+          add_license_hash "$SDK_ROOT/licenses/google-gdk-license" "33b6a2b64607f11b759f320ef9dff4ae5c47d97a"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Prepare debug keystore
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          is_valid_debug_keystore() {
+            [ -s "$1" ] && keytool -list -keystore "$1" -storepass android >/dev/null 2>&1
+          }
+          if ! is_valid_debug_keystore debug.keystore; then
+            rm -f debug.keystore
+            if [ -n "$DEBUG_KEYSTORE_B64" ] && printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > debug.keystore 2>/dev/null && is_valid_debug_keystore debug.keystore; then
+              echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
+            elif [ -f debug.keystore.base64 ] && tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore 2>/dev/null && is_valid_debug_keystore debug.keystore; then
+              echo "Restored debug.keystore from debug.keystore.base64."
+            else
+              if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+                echo "::warning::DEBUG_KEYSTORE_BASE64 secret could not be validated as a keystore; generating an ephemeral debug.keystore."
+              fi
+              rm -f debug.keystore
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Prepare .env for Secrets Gradle Plugin and Firebase config
+        env:
+          AI_PROXY_URL_VAR: ${{ vars.AI_PROXY_URL }}
+          AI_PROXY_URL_SECRET: ${{ secrets.AI_PROXY_URL }}
+          WHATSAPP_BRIDGE_URL_VAR: ${{ vars.WHATSAPP_BRIDGE_URL }}
+          WHATSAPP_BRIDGE_URL_SECRET: ${{ secrets.WHATSAPP_BRIDGE_URL }}
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          cp .env.example .env
+          PROXY_URL="$(printf '%s' "${AI_PROXY_URL_SECRET:-$AI_PROXY_URL_VAR}" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          if [ -z "$PROXY_URL" ]; then
+            PROXY_URL="https://sakhisafe-worker.sellershield.workers.dev"
+          fi
+          grep -v '^AI_PROXY_URL=' .env > .env.tmp || true
+          printf 'AI_PROXY_URL=%s\n' "$PROXY_URL" >> .env.tmp
+          mv .env.tmp .env
+          BRIDGE_URL="$(printf '%s' "${WHATSAPP_BRIDGE_URL_SECRET:-$WHATSAPP_BRIDGE_URL_VAR}" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          if [ -n "$BRIDGE_URL" ]; then
+            grep -v '^WHATSAPP_BRIDGE_URL=' .env > .env.tmp || true
+            printf 'WHATSAPP_BRIDGE_URL=%s\n' "$BRIDGE_URL" >> .env.tmp
+            mv .env.tmp .env
+          fi
+          validate_google_services() {
+            node -e '
+              const fs = require("fs");
+              const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              if (!d.project_info || !d.project_info.project_id) process.exit(1);
+              if (!Array.isArray(d.client) || d.client.length === 0) process.exit(1);
+              const matchesPkg = d.client.some(c => c?.client_info?.android_client_info?.package_name === "com.aistudio.sakhisafe.krmvqp");
+              if (!matchesPkg) process.exit(1);
+            ' "$1"
+          }
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            if printf '%s' "$GOOGLE_SERVICES_JSON_B64" | tr -d '[:space:]' | base64 -d > /tmp/google-services.json 2>/dev/null \
+              && [ -s /tmp/google-services.json ] \
+              && validate_google_services /tmp/google-services.json; then
+              mv /tmp/google-services.json app/google-services.json
+              echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
+            else
+              rm -f /tmp/google-services.json
+              echo "::warning::GOOGLE_SERVICES_JSON_BASE64 secret could not be decoded as valid Firebase config for com.aistudio.sakhisafe.krmvqp; keeping repository app/google-services.json."
+            fi
+          fi
+          if [ ! -f app/google-services.json ] && [ -f public/assets/aistudio/google-services_5d483cdd.json ] && validate_google_services public/assets/aistudio/google-services_5d483cdd.json; then
+            cp public/assets/aistudio/google-services_5d483cdd.json app/google-services.json
+            echo "::notice::Restored app/google-services.json from bundled canonical Firebase config."
+          fi
+          if [ ! -f app/google-services.json ]; then
+            FALLBACK_GS="$(ls -1t public/assets/aistudio/google-services_*.json 2>/dev/null | head -n 1 || true)"
+            if [ -n "$FALLBACK_GS" ] && validate_google_services "$FALLBACK_GS"; then
+              cp "$FALLBACK_GS" app/google-services.json
+              echo "::notice::Restored app/google-services.json from $FALLBACK_GS."
+            fi
+          fi
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing; APK will build with fallback resources. Add app/google-services.json or GOOGLE_SERVICES_JSON_BASE64 secret for Google Sign-In."
+          elif ! validate_google_services app/google-services.json; then
+            echo "::error::app/google-services.json is invalid JSON or does not match package com.aistudio.sakhisafe.krmvqp."
+            exit 1
+          elif ! grep -q '"client_type"[[:space:]]*:[[:space:]]*3' app/google-services.json; then
+            echo "::warning::app/google-services.json does not include an OAuth Web Client (client_type 3); enable Google Sign-In in Firebase Console and re-download google-services.json."
+          else
+            echo "Verified app/google-services.json with OAuth Web Client (client_type 3)."
+            DEBUG_SHA1="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | head -n 1 || true)"
+            if [ -n "$DEBUG_SHA1" ] && ! grep -qi "$DEBUG_SHA1" app/google-services.json; then
+              echo "::warning::Debug keystore SHA-1 ($DEBUG_SHA1) is not listed in app/google-services.json. Set DEBUG_KEYSTORE_BASE64 secret or add this SHA-1 in Firebase Console so Google Sign-In works on CI debug APKs."
+            fi
+          fi
+
+      - name: Verify zero em-dashes and no hardcoded colors
+        run: |
+          if grep -rnE "—|–" app/src backend/src bridge/src bridge/README.md scenarios; then
+            echo "Found forbidden em-dash or en-dash"
+            exit 1
+          fi
+          if grep -rn "Color(0x" app/src/main/java/com/example/ui/screens app/src/main/java/com/example/ui/components; then
+            echo "Found hardcoded Color(0x...) in UI screens/components"
+            exit 1
+          fi
+
+      - name: Run Cloudflare Worker backend & WhatsApp bridge tests
+        run: |
+          node --test backend/test/*.test.mjs
+          if [ -f bridge/package-lock.json ]; then
+            npm --prefix bridge ci --no-audit --no-fund || npm --prefix bridge install --no-audit --no-fund --no-package-lock
+          else
+            npm --prefix bridge install --no-audit --no-fund --no-package-lock
+          fi
+          node --test bridge/test/*.test.mjs
+
+      - name: Replay JSON payment scenarios (pure JVM)
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID || vars.GOOGLE_WEB_CLIENT_ID }}
+        run: gradle :app:testDebugUnitTest --tests "com.example.payment.ScenarioReplayTest" -Dorg.gradle.configuration-cache=false --no-daemon --stacktrace
+
+      - name: Run Android unit tests
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID || vars.GOOGLE_WEB_CLIENT_ID }}
+        run: gradle :app:testDebugUnitTest -Dorg.gradle.configuration-cache=false --no-daemon --stacktrace
+
+      - name: Build Debug APK
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID || vars.GOOGLE_WEB_CLIENT_ID }}
+        run: gradle :app:assembleDebug -Dorg.gradle.configuration-cache=false --no-daemon --stacktrace
+
+      - name: Prepare APK artifacts directory
+        run: |
+          mkdir -p build-apks
+          cp app/build/outputs/apk/debug/app-debug.apk "build-apks/SakhiSafe-debug-${{ github.run_number }}.apk"
+
+      - name: Build Signed Release APK (when release secrets are set)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            if printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/my-upload-key.jks" 2>/dev/null \
+              && [ -s "$RUNNER_TEMP/my-upload-key.jks" ] \
+              && keytool -list -keystore "$RUNNER_TEMP/my-upload-key.jks" -storepass "$STORE_PASSWORD" >/dev/null 2>&1; then
+              KEYSTORE_PATH="$RUNNER_TEMP/my-upload-key.jks" gradle :app:assembleRelease -Dorg.gradle.configuration-cache=false --no-daemon --stacktrace
+              if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+                cp app/build/outputs/apk/release/app-release.apk "build-apks/SakhiSafe-release-${{ github.run_number }}.apk"
+              fi
+            else
+              rm -f "$RUNNER_TEMP/my-upload-key.jks"
+              echo "::error::ANDROID_KEYSTORE_BASE64 or KEYSTORE_STORE_PASSWORD failed validation."
+              exit 1
+            fi
+          else
+            echo "Release signing secrets not set; skipping release APK (debug APK built above)."
+          fi
+
+      - name: Print built APK signing certificate fingerprints
+        run: |
+          set -o pipefail
+          APKSIGNER="$(command -v apksigner || true)"
+          if [ -z "$APKSIGNER" ]; then
+            APKSIGNER="$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner not found on PATH or under \$ANDROID_HOME/build-tools/*/"
+            exit 1
+          fi
+          for apk in build-apks/*.apk; do
+            [ -f "$apk" ] || continue
+            echo "APK: $(basename "$apk")"
+            "$APKSIGNER" verify --print-certs "$apk" | grep -E "SHA-256 digest|SHA-1 digest"
+          done
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SakhiSafe-APK-${{ github.run_number }}
+          path: build-apks/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Attach APK to GitHub Release
+        # disabled: releases are now created from pushed tags
+        if: false
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: SakhiSafe v0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          generate_release_notes: true
+          files: build-apks/*.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: SakhiSafe-APK-${{ github.run_number }}
+          path: build-apks
+
+      - name: Create GitHub Release and upload APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --generate-notes --latest
+          gh release upload "$GITHUB_REF_NAME" build-apks/*.apk --clobber

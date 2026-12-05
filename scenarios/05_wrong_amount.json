@@ -1,0 +1,45 @@
+{
+  "name": "Wrong amount mismatch against open orders",
+  "description": "Payment of Rs. 2,150 arrives against a Rs. 2,500 order; surfaces shortfall 350 and stays UNCONFIRMED without marking PAID.",
+  "evaluationMode": "MATCHER",
+  "nowMs": 1700003600000,
+  "gracePeriodMs": 7200000,
+  "orders": [
+    {
+      "id": "ord_wrong",
+      "customerName": "Maryam Raza",
+      "customerPhone": "03451239876",
+      "orderRef": "SK-1005",
+      "totalAmount": 2500,
+      "paidAmount": 0,
+      "status": "PENDING",
+      "createdAtMs": 1700000000000,
+      "expiresAtMs": 1700086400000,
+      "isSynthetic": true
+    }
+  ],
+  "existingEvidence": [],
+  "events": [
+    {
+      "id": "ev_wrong",
+      "source": "NOTIFICATION",
+      "strength": "STRONG",
+      "provider": "EasyPaisa",
+      "amountPkr": 2150,
+      "senderName": "Maryam Raza",
+      "senderPhoneMasked": "0345***9876",
+      "transactionId": "SIMEP1005",
+      "receivedAtMs": 1700003500000,
+      "parserConfidence": "HIGH",
+      "isSynthetic": true
+    }
+  ],
+  "expected": {
+    "dedupeAction": "NEW",
+    "outcome": "PARTIAL",
+    "trustLevel": "UNCONFIRMED",
+    "matchedOrderId": "ord_wrong",
+    "candidateCount": 1,
+    "shortfallAfterPkr": 350
+  }
+}

@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local testing with `npx wrangler dev --port 8787`
+# NEVER commit .dev.vars
+OPENROUTER_API_KEY=sk-or-v1-your-free-key-here
+FIREBASE_PROJECT_ID=your-firebase-project-id
+DEV_ALLOW_UNAUTH_LOCAL=true
+# Optional for Task 4 WhatsApp Cloud API webhook testing:
+# META_ACCESS_TOKEN=
+# META_APP_SECRET=
+# META_VERIFY_TOKEN=sakhisafe_verify_token
+# META_PHONE_NUMBER_ID=
+# FIREBASE_SERVICE_ACCOUNT_JSON=

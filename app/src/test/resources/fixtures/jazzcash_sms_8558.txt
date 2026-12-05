@@ -1,0 +1,5 @@
+# PROVIDER: JAZZCASH
+# SENDER_ID: 8558
+# SOURCE: SMS
+# STATUS: PLACEHOLDER_PASTE_REAL_SAMPLE
+# Paste redacted real 8558 JazzCash incoming-payment SMS text below this line (separate multiple samples with ---).

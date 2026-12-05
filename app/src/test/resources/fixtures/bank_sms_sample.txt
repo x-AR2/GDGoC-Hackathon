@@ -1,0 +1,4 @@
+# PROVIDER: BANK_CUSTOM
+# SOURCE: SMS
+# STATUS: PLACEHOLDER_PASTE_REAL_SAMPLE
+# Paste redacted real Pakistani bank SMS alert (e.g. Meezan/HBL/UBL/Alfalah/MCB) below this line (separate multiple samples with ---).
